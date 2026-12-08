@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#b91c1c"><title>e-Raktsaathi | Community Blood Donation</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header class="topbar"><a class="brand" href="#" data-page="home"><span class="drop">✚</span> e-Raktsaathi</a>
+<nav id="nav"><button data-page="home">Home</button><button data-page="donor">Donor</button><button data-page="receiver">Receiver</button><button data-page="camps">Camps</button><button data-page="ambulance">Ambulance</button><button data-page="certificate">Certificate</button></nav>
+<div class="account"><span id="who"></span><button id="loginOpen" class="outline">Login</button><button id="logout" class="outline hidden">Logout</button></div>
+</header>
+<main>
+<section id="home" class="page active">
+<div class="hero"><div><p class="eyebrow">GIVE BLOOD · SAVE LIVES</p><h1>One donation can<br><em>save lives.</em></h1><p class="lead">A connected community for blood donors, patients, camps and emergency support.</p><div class="actions"><button class="primary" data-page="donor">Become a donor</button><button class="light" data-page="receiver">Request blood</button></div></div><div class="hero-art"><div class="pulse">♥</div><span class="float f1">A+ · O− · B+</span><span class="float f2">Community first</span></div></div>
+<div class="stats"><div><b>01</b><span>Register safely</span></div><div><b>02</b><span>Find blood support</span></div><div><b>03</b><span>Connect and help</span></div></div>
+<div class="section-head"><div><p class="eyebrow">COMMUNITY BOARD</p><h2>Recent blood requests</h2></div><button class="outline" data-page="receiver">Post a request</button></div><div id="homeRequests" class="cards"><p class="muted">Log in to view community requests.</p></div>
+<div class="notice"><b>Important:</b> e-Raktsaathi connects people; it is not a blood bank or medical service. All donations, compatibility and eligibility must be confirmed by a licensed blood bank or clinician.</div>
+</section>
+
+<section id="donor" class="page">
+<div class="page-title"><p class="eyebrow">BECOME A RAKTSAATHI</p><h1>Donor registration</h1><p>Share your details so the community can find potential donors. Your health information is private.</p></div>
+<form id="donorForm" class="panel form-grid">
+<label>Age (18–65)<input name="age" type="number" min="18" max="65" required></label>
+<label>Blood group<select name="blood_group" required><option value="">Select blood group</option></select></label>
+<label class="wide">Address / City<input name="address" maxlength="300" required placeholder="Area, city, district"></label>
+<label>Last donation date<input name="last_donation" type="date"></label>
+<label>Current health status<textarea name="health_status" required placeholder="Describe your current health status"></textarea></label>
+<label>Illness in the last 7 days?<select name="illness_last_7_days" required><option value="">Select</option><option>Yes</option><option>No</option></select></label>
+<label>Any medicines in the last 7 days?<select name="medicines_last_7_days" required><option value="">Select</option><option>Yes</option><option>No</option></select></label>
+<label class="wide check"><input type="checkbox" name="eligible_ack" required> I understand that a qualified blood bank/medical professional must assess my eligibility before donation.</label>
+<div class="wide"><button class="primary" type="submit">Save donor profile</button><p class="form-msg" id="donorMsg"></p></div>
+</form>
+<div class="section-head"><h2>Find potential donors</h2><select id="donorFilter"><option value="">All blood groups</option></select></div><div id="donorResults" class="cards"></div>
+</section>
+
+<section id="receiver" class="page">
+<div class="page-title"><p class="eyebrow">REQUEST BLOOD</p><h1>Patient / receiver details</h1><p>Submit a request. Signed-in community members will receive an in-app alert in real time.</p></div>
+<form id="requestForm" class="panel form-grid">
+<label>Patient name<input name="patient_name" required maxlength="100"></label><label>Patient age<input name="age" type="number" min="0" max="120" required></label>
+<label>Required blood group<select name="blood_group" required><option value="">Select</option></select></label><label>Units required<input name="units" type="number" min="1" max="20" value="1" required></label>
+<label>Hospital / blood bank name<input name="hospital" required maxlength="180"></label><label>Contact number<input name="contact" required maxlength="25" placeholder="+91..."></label>
+<label class="wide">Full address / location<input name="address" required maxlength="300"></label>
+<label>Urgency<select name="urgency" required><option>Routine</option><option>Urgent</option><option>Emergency</option></select></label>
+<label>Additional details<textarea name="details" maxlength="500" placeholder="Any helpful details (optional)"></textarea></label>
+<div class="wide"><button class="primary" type="submit">Publish blood request</button><p class="form-msg" id="requestMsg"></p></div>
+</form>
+<div class="section-head"><h2>Open requests</h2><button class="outline" id="refreshRequests">Refresh</button></div><div id="requestsList" class="cards"></div>
+</section>
+
+<section id="camps" class="page">
+<div class="page-title"><p class="eyebrow">ORGANIZE TOGETHER</p><h1>Blood donation camps</h1><p>Create a camp and invite your community to participate.</p></div>
+<form id="campForm" class="panel form-grid">
+<label>Camp name<input name="title" required maxlength="120"></label><label>Venue<input name="venue" required maxlength="200"></label>
+<label>Date<input name="event_date" type="date" required></label><label>Time<input name="event_time" type="time" required></label>
+<label>Organizer contact<input name="contact" required maxlength="25"></label><label>Description<textarea name="description" maxlength="500"></textarea></label>
+<div class="wide"><button class="primary" type="submit">Create camp</button><p class="form-msg" id="campMsg"></p></div>
+</form><div class="section-head"><h2>Upcoming camps</h2></div><div id="campList" class="cards"></div>
+</section>
+
+<section id="ambulance" class="page">
+<div class="page-title"><p class="eyebrow">EMERGENCY SUPPORT</p><h1>Call ambulance</h1><p>If someone is in immediate danger, contact local emergency services now.</p></div>
+<div class="emergency panel"><div class="siren">✚</div><h2>Need emergency help?</h2><p>Tap a number to open your phone dialer. Confirm the number and place the call.</p><a class="call" id="call108" href="tel:108">Call ambulance · 108</a><a class="call secondary-call" id="call112" href="tel:112">National emergency · 112</a><p class="muted small">Emergency numbers and ambulance availability vary by location. If these numbers do not work in your area, use your local emergency service. This website does not dispatch an ambulance automatically.</p></div>
+</section>
+
+<section id="certificate" class="page">
+<div class="page-title"><p class="eyebrow">RECOGNIZING GENEROSITY</p><h1>Donor certificate</h1><p>Generate a sample appreciation certificate for a registered donor.</p></div>
+<div class="panel cert-tools"><label>Donor full name<input id="certName" placeholder="Enter donor name"></label><label>Certificate date<input id="certDate" type="date"></label><button id="makeCert" class="primary">Generate certificate</button></div>
+<div id="certificatePaper" class="certificate hidden"><div class="cert-inner"><p class="cert-brand">RAKTSAATHI · COMMUNITY BLOOD DONATION</p><div class="cert-symbol">✚</div><h2>Certificate of Appreciation</h2><p class="cert-small">THIS CERTIFICATE IS PRESENTED TO</p><h3 id="printedName">Donor Name</h3><p>In recognition of your generous contribution and commitment to supporting voluntary blood donation and community well-being.</p><div class="cert-footer"><div><b id="printedDate">Date</b><span>Date</span></div><div><b>Career Point University</b><span>Department of Computer Science and Engineering</span></div></div><p class="cert-disclaimer">SAMPLE DESIGN · NOT AN OFFICIAL UNIVERSITY-ISSUED CERTIFICATE. Requires written institutional approval and authorized signature before official use.</p></div></div><button id="printCert" class="primary hidden">Print / Save as PDF</button>
+</section>
+
+<section id="admin" class="page"><div class="page-title"><p class="eyebrow">CONTROL CENTRE</p><h1>Admin dashboard</h1></div><div id="adminStats" class="stats"></div><div id="adminRequests" class="cards"></div></section>
+<footer><p>e-Raktsaathi · Community Blood Donation Management System</p><p class="university">Department of Computer Science and Engineering<br>Career Point University, Hamirpur (H.P.)</p><small>Educational project prototype. Protect personal data and obtain institutional approval before public deployment.</small></footer>
+</main>
+
+<div id="authModal" class="modal hidden"><div class="modal-card"><button id="closeModal" class="close">×</button><div class="tabs"><button id="showLogin" class="selected">Login</button><button id="showRegister">Create account</button></div>
+<form id="loginForm"><h2>Welcome back</h2><label>Email<input name="email" type="email" required></label><label>Password<input name="password" type="password" required></label><button class="primary full">Login</button><p class="form-msg" id="loginMsg"></p></form>
+<form id="registerForm" class="hidden"><h2>Join the community</h2><label>Full name<input name="name" required maxlength="100"></label><label>Email<input name="email" type="email" required></label><label>Phone<input name="phone" required maxlength="25"></label><label>Password (minimum 8 characters)<input name="password" type="password" minlength="8" required></label><label class="consent"><input name="sms_opt_in" type="checkbox" value="true"> I agree to receive e-Raktsaathi blood-request SMS alerts on my phone. I can opt out by contacting the site administrator.</label><button class="primary full">Create account</button><p class="form-msg" id="registerMsg"></p></form>
+</div></div><div id="toast" class="toast"></div>
+<script src="/socket.io/socket.io.js"></script><script src="/app.js"></script>
+</body></html>

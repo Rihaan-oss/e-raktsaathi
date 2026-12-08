@@ -1,0 +1,40 @@
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const groups=["A+","A-","B+","B-","AB+","AB-","O+","O-"];
+let currentUser=null;
+function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),3500)}
+function formData(form){return Object.fromEntries(new FormData(form).entries())}
+async function api(url,opts={}){const r=await fetch(url,{credentials:"same-origin",headers:{"Content-Type":"application/json",...(opts.headers||{})},...opts});const data=await r.json().catch(()=>({}));if(!r.ok)throw new Error(data.error||"Something went wrong.");return data}
+function showPage(name){if(!currentUser && !["home","ambulance"].includes(name)){openAuth();return} $$(".page").forEach(p=>p.classList.toggle("active",p.id===name));$$("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===name));if(name==="receiver")loadRequests();if(name==="donor")loadDonors();if(name==="camps")loadCamps();if(name==="home")loadHome();if(name==="admin")loadAdmin();window.scrollTo({top:0,behavior:"smooth"})}
+$$("[data-page]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
+function openAuth(){ $("#authModal").classList.remove("hidden"); }
+function closeAuth(){ $("#authModal").classList.add("hidden"); }
+$("#loginOpen").onclick=openAuth;$("#closeModal").onclick=closeAuth;
+function authTab(which){$("#loginForm").classList.toggle("hidden",which!=="login");$("#registerForm").classList.toggle("hidden",which!=="register");$("#showLogin").classList.toggle("selected",which==="login");$("#showRegister").classList.toggle("selected",which==="register")}
+$("#showLogin").onclick=()=>authTab("login");$("#showRegister").onclick=()=>authTab("register");
+function updateUser(u){currentUser=u;$("#who").textContent=u?`Hi, ${u.name}`:"";$("#loginOpen").classList.toggle("hidden",!!u);$("#logout").classList.toggle("hidden",!u);if(u?.role==="admin"){let b=document.createElement("button");b.dataset.page="admin";b.textContent="Admin";b.onclick=()=>showPage("admin");if(!$("#nav [data-page=admin]"))$("#nav").append(b)}else $("#nav [data-page=admin]")?.remove()}
+$("#loginForm").onsubmit=async e=>{e.preventDefault();try{const d=await api("/api/login",{method:"POST",body:JSON.stringify(formData(e.target))});updateUser(d.user);refreshCommunitySocket();closeAuth();toast("Logged in successfully.");loadHome()}catch(err){$("#loginMsg").textContent=err.message}};
+$("#registerForm").onsubmit=async e=>{e.preventDefault();try{const d=await api("/api/register",{method:"POST",body:JSON.stringify(formData(e.target))});updateUser(d.user);refreshCommunitySocket();closeAuth();toast("Account created. Welcome!");loadHome()}catch(err){$("#registerMsg").textContent=err.message}};
+$("#logout").onclick=async()=>{await api("/api/logout",{method:"POST"});updateUser(null);toast("Logged out.")};
+function fillGroups(){document.querySelectorAll('select[name="blood_group"]').forEach(s=>groups.forEach(g=>s.add(new Option(g,g))));groups.forEach(g=>$("#donorFilter").add(new Option(g,g)))}
+fillGroups();
+async function loadHome(){if(!currentUser){$("#homeRequests").innerHTML='<p class="muted">Log in to view community requests.</p>';return}try{const d=await api("/api/requests");$("#homeRequests").innerHTML=cardsRequests(d.requests.slice(0,3))}catch(e){}}
+function cardsRequests(rows){return rows.length?rows.map(r=>`<article class="item"><span class="blood">${esc(r.blood_group)} · ${r.units} unit(s)</span><h3>${esc(r.patient_name)}</h3><p>${esc(r.age)} years · ${esc(r.urgency)}</p><p><b>${esc(r.hospital)}</b></p><p>${esc(r.address)}</p><p>Contact: ${esc(r.contact)}</p><p class="small">Request #${r.id} · ${esc(r.status||"Open")}</p></article>`).join(""):'<p class="muted">No open requests at the moment.</p>'}
+async function loadRequests(){try{const d=await api("/api/requests");$("#requestsList").innerHTML=cardsRequests(d.requests)}catch(e){$("#requestsList").textContent=e.message}}
+$("#refreshRequests").onclick=loadRequests;
+$("#requestForm").onsubmit=async e=>{e.preventDefault();try{const d=await api("/api/requests",{method:"POST",body:JSON.stringify(formData(e.target))});$("#requestMsg").textContent=d.message;e.target.reset();loadRequests()}catch(err){$("#requestMsg").textContent=err.message}};
+$("#donorForm").onsubmit=async e=>{e.preventDefault();const d=formData(e.target);d.eligible_ack=e.target.elements.eligible_ack.checked;try{const x=await api("/api/donor",{method:"POST",body:JSON.stringify(d)});$("#donorMsg").textContent=x.message;loadDonors()}catch(err){$("#donorMsg").textContent=err.message}};
+async function loadDonors(){try{const d=await api("/api/donors?group="+encodeURIComponent($("#donorFilter").value));$("#donorResults").innerHTML=d.donors.length?d.donors.map(x=>`<article class="item"><span class="blood">${esc(x.blood_group)}</span><h3>${esc(x.name)}</h3><p>${x.age} years · ${esc(x.address)}</p><p>Contact: ${esc(x.phone)}</p><p class="small">Last donation: ${esc(x.last_donation||"Not provided")}</p></article>`).join(""):'<p class="muted">No matching donor profiles yet.</p>'}catch(e){$("#donorResults").textContent=e.message}}
+$("#donorFilter").onchange=loadDonors;
+$("#campForm").onsubmit=async e=>{e.preventDefault();try{const d=await api("/api/camps",{method:"POST",body:JSON.stringify(formData(e.target))});$("#campMsg").textContent=d.message;e.target.reset();loadCamps()}catch(err){$("#campMsg").textContent=err.message}};
+async function loadCamps(){try{const d=await api("/api/camps");$("#campList").innerHTML=d.camps.length?d.camps.map(c=>`<article class="item"><span class="blood">${esc(c.event_date)} · ${esc(c.event_time)}</span><h3>${esc(c.title)}</h3><p>${esc(c.venue)}</p><p>${esc(c.description)}</p><p>Organizer: ${esc(c.organizer)} · ${esc(c.contact)}</p><button class="outline" onclick="registerCamp(${c.id})">Register interest</button></article>`).join(""):'<p class="muted">No camps listed yet.</p>'}catch(e){$("#campList").textContent=e.message}}
+window.registerCamp=async id=>{try{const d=await api(`/api/camps/${id}/register`,{method:"POST"});toast(d.message)}catch(e){toast(e.message)}};
+$("#makeCert").onclick=()=>{const name=$("#certName").value.trim();if(!name){toast("Enter donor name first.");return}$("#printedName").textContent=name;$("#printedDate").textContent=$("#certDate").value||new Date().toISOString().slice(0,10);$("#certificatePaper").classList.remove("hidden");$("#printCert").classList.remove("hidden")};$("#printCert").onclick=()=>window.print();
+async function loadAdmin(){try{const d=await api("/api/admin/summary");$("#adminStats").innerHTML=Object.entries(d).map(([k,v])=>`<div><b>${v}</b><span>${k}</span></div>`).join("");const r=await api("/api/admin/requests");$("#adminRequests").innerHTML=r.requests.map(x=>`<article class="item"><h3>#${x.id} · ${esc(x.patient_name)} · ${esc(x.blood_group)}</h3><p>${esc(x.hospital)} · ${esc(x.address)}</p><select onchange="setStatus(${x.id},this.value)"><option ${x.status==="Open"?"selected":""}>Open</option><option ${x.status==="Fulfilled"?"selected":""}>Fulfilled</option><option ${x.status==="Closed"?"selected":""}>Closed</option></select></article>`).join("")}catch(e){toast(e.message)}}
+window.setStatus=async(id,status)=>{try{await api(`/api/admin/requests/${id}`,{method:"PATCH",body:JSON.stringify({status})});toast("Request updated.")}catch(e){toast(e.message)}};
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+const socket=io();
+function refreshCommunitySocket(){socket.disconnect();socket.connect()}
+socket.on("connect",()=>console.info("Community live alerts connected."));
+socket.on("connect_error",err=>console.warn("Community live alerts connection failed:",err.message));
+socket.on("blood-request",r=>{toast(`New ${r.blood_group} blood request · ${r.urgency}. Open Receiver page to view.`);if($("#receiver").classList.contains("active"))loadRequests();if($("#home").classList.contains("active"))loadHome()});
+(async()=>{try{const d=await api("/api/me");updateUser(d.user);if(currentUser)loadHome()}catch(e){} })();
